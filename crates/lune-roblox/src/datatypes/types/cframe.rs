@@ -17,7 +17,7 @@ use super::{super::*, EnumItem, Vector3};
     An implementation of the [CFrame](https://create.roblox.com/docs/reference/engine/datatypes/CFrame)
     Roblox datatype, backed by [`glam::Mat4`].
 
-    This implements all documented properties, methods & constructors of the `CFrame` class as of May 2026.
+    This implements all documented properties, methods & constructors of the `CFrame` class as of November 2026.
 */
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CFrame(pub Mat4);

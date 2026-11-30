@@ -17,7 +17,7 @@ use super::super::*;
     Roblox datatype, backed by [`glam::IVec3`].
 
     This implements all documented properties, methods &
-    constructors of the Vector3int16 class as of May 2026.
+    constructors of the Vector3int16 class as of November 2026.
 */
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Vector3int16(pub IVec3);

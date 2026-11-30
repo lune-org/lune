@@ -16,7 +16,7 @@ use super::{super::*, EnumItem};
     Roblox datatype, backed by [`glam::Vec3`].
 
     This implements all documented properties, methods &
-    constructors of the Vector3 class as of May 2026.
+    constructors of the Vector3 class as of November 2026.
 
     Note that this does not use native Luau vectors to simplify implementation
     and instead allow us to implement all abovementioned APIs accurately.

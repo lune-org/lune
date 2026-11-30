@@ -16,7 +16,7 @@ use super::super::*;
     Roblox datatype, backed by [`glam::Vec2`].
 
     This implements all documented properties, methods &
-    constructors of the Vector2 class as of May 2026.
+    constructors of the Vector2 class as of November 2026.
 */
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Vector2(pub Vec2);

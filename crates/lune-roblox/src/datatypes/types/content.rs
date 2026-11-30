@@ -15,7 +15,7 @@ use super::{super::*, EnumItem, opt_enum_item_to_lua};
 /**
     An implementation of the [Content](https://create.roblox.com/docs/reference/engine/datatypes/Content) Roblox datatype.
 
-    This implements all documented properties, methods & constructors of the Content type as of May 2026.
+    This implements all documented properties, methods & constructors of the Content type as of November 2026.
 */
 #[derive(Debug, Clone, PartialEq)]
 // The second field tracks which dom the `Object` referent lives in, so it can

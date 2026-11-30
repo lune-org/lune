@@ -8,7 +8,7 @@ use super::{super::*, EnumItem, enum_item_to_lua, opt_enum_item_to_lua};
 /**
     An implementation of the [Enum](https://create.roblox.com/docs/reference/engine/datatypes/Enum) Roblox datatype.
 
-    This implements all documented properties, methods & constructors of the Enum class as of May 2026.
+    This implements all documented properties, methods & constructors of the Enum class as of November 2026.
 */
 #[derive(Debug, Clone)]
 pub struct Enum {

@@ -15,7 +15,7 @@ use super::{super::*, EnumItem, enum_item_to_lua};
 /**
     An implementation of the [Font](https://create.roblox.com/docs/reference/engine/datatypes/Font) Roblox datatype.
 
-    This implements all documented properties, methods & constructors of the Font class as of May 2026.
+    This implements all documented properties, methods & constructors of the Font class as of November 2026.
 */
 #[derive(Debug, Clone, PartialEq)]
 pub struct Font {

@@ -7,7 +7,7 @@ use super::{super::*, Enum, enum_to_lua};
 /**
     An implementation of the [Enums](https://create.roblox.com/docs/reference/engine/datatypes/Enums) Roblox datatype.
 
-    This implements all documented properties, methods & constructors of the Enums class as of May 2026.
+    This implements all documented properties, methods & constructors of the Enums class as of November 2026.
 */
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Enums;
