@@ -115,7 +115,16 @@ impl Instance {
     */
     #[must_use]
     pub fn new_orphaned(class_name: impl AsRef<str>) -> Self {
-        Self::new_in_dom(dom_registry::default_dom(), class_name)
+        let class_name = class_name.as_ref();
+        let (dom_id, dom_ref) = dom_registry::with_default_mut(|dom| {
+            let dom_root = dom.root_ref();
+            dom.insert(dom_root, DomInstanceBuilder::new(class_name))
+        });
+        Self {
+            dom_id,
+            dom_ref,
+            class_name: ustr(class_name),
+        }
     }
 
     /**
@@ -261,13 +270,7 @@ impl Instance {
           on the Roblox Developer Hub
     */
     pub fn destroy(&mut self) -> bool {
-        if self.is_destroyed() {
-            false
-        } else {
-            self.with_dom_mut(|dom| dom.destroy(self.dom_ref));
-            dom_registry::drop_if_empty(self.dom_id);
-            true
-        }
+        dom_registry::destroy(self.dom_id, self.dom_ref)
     }
 
     fn is_destroyed(&self) -> bool {

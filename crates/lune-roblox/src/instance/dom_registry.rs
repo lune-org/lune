@@ -58,13 +58,8 @@ pub fn register(dom: WeakDom) -> DomId {
 
 /**
     Returns the id of the shared default scratch dom, creating it if needed.
-
-    Manually created orphan instances (e.g. `Instance.new(...)`) should live
-    here until they are parented into another dom.
 */
-pub fn default_dom() -> DomId {
-    let mut reg = lock();
-
+fn default_dom(reg: &mut Registry) -> DomId {
     if let Some(id) = reg.default_id
         && reg.doms.contains_key(&id)
     {
@@ -104,6 +99,27 @@ pub fn with<R>(dom_id: DomId, f: impl FnOnce(&WeakDom) -> R) -> Option<R> {
 pub fn with_mut<R>(dom_id: DomId, f: impl FnOnce(&mut WeakDom) -> R) -> Option<R> {
     let mut reg = lock();
     reg.doms.get_mut(&dom_id).map(f)
+}
+
+/**
+    Runs a closure with mutable access to the shared default scratch dom,
+    creating it if needed, and returns the id of the dom along with the result.
+
+    Manually created orphan instances (e.g. `Instance.new(...)`) should live
+    here until they are parented into another dom.
+
+    **NOTE:** The default dom gets dropped once it is left empty, just like any
+    other dom, so it must be looked up and used while holding the same lock -
+    handing out its id first would let another thread drop it in the meantime.
+    Same re-entrancy rules as [`with`].
+*/
+pub fn with_default_mut<R>(f: impl FnOnce(&mut WeakDom) -> R) -> (DomId, R) {
+    let mut reg = lock();
+
+    let id = default_dom(&mut reg);
+    let dom = reg.doms.get_mut(&id).expect("Failed to find default dom");
+
+    (id, f(dom))
 }
 
 fn collect_subtree(dom: &WeakDom, root: DomRef) -> Vec<DomRef> {
@@ -174,9 +190,7 @@ pub fn reparent(
     Called after destroying an instance so that tearing down the root of a dom
     (e.g. a parsed `DataModel`) frees the entire dom and bounds memory use.
 */
-pub fn drop_if_empty(dom_id: DomId) {
-    let mut reg = lock();
-
+fn drop_if_empty(reg: &mut Registry, dom_id: DomId) {
     let empty = reg.doms.get(&dom_id).is_none_or(|dom| {
         dom.get_by_ref(dom.root_ref())
             .is_none_or(|root| root.children().is_empty())
@@ -186,6 +200,101 @@ pub fn drop_if_empty(dom_id: DomId) {
         reg.doms.remove(&dom_id);
         if reg.default_id == Some(dom_id) {
             reg.default_id = None;
+        }
+    }
+}
+
+/**
+    Destroys `dom_ref` (in `dom_id`) along with all of its descendants, and
+    then drops the dom if that left it empty - see [`drop_if_empty`].
+
+    Returns `true` if destroyed successfully, `false` if already destroyed.
+
+    **NOTE:** Checking, destroying, and dropping all happen under the same lock
+    so that when multiple threads destroy the same instance, exactly one of them
+    does it, and none of them find its dom dropped halfway through.
+*/
+pub fn destroy(dom_id: DomId, dom_ref: DomRef) -> bool {
+    let mut reg = lock();
+
+    let destroyed = reg.doms.get_mut(&dom_id).is_some_and(|dom| {
+        let exists = dom.get_by_ref(dom_ref).is_some();
+        if exists {
+            dom.destroy(dom_ref);
+        }
+        exists
+    });
+
+    if destroyed {
+        drop_if_empty(&mut reg, dom_id);
+    }
+
+    destroyed
+}
+
+// These tests hammer the process-global registry from multiple threads
+// to catch races, which only works if no other tests in the same process
+// are holding on to instances in the default dom, so they are ignored
+// by default. Run them on their own using the following command:
+//
+// cargo test -p lune-roblox --lib dom_registry::parallelism_tests -- --ignored
+
+#[cfg(test)]
+mod parallelism_tests {
+    use std::{sync::Barrier, thread};
+
+    use crate::instance::Instance;
+
+    use super::*;
+
+    #[test]
+    #[ignore = "stress test, must be run on its own"]
+    fn default_dom_orphans_across_threads() {
+        thread::scope(|scope| {
+            for _ in 0..2 {
+                scope.spawn(|| {
+                    for _ in 0..200_000 {
+                        Instance::new_orphaned("Folder").destroy();
+                    }
+                });
+            }
+        });
+    }
+
+    #[test]
+    #[ignore = "stress test, must be run on its own"]
+    fn destroy_same_instance_across_threads() {
+        // Each instance lives alone in its own dom, so whichever
+        // thread destroys it first also drops the entire dom
+        let instances = (0..50_000)
+            .map(|_| {
+                let dom_id = register(WeakDom::new(DomInstanceBuilder::new("ROOT")));
+                Instance::new_in_dom(dom_id, "Folder")
+            })
+            .collect::<Vec<_>>();
+
+        // Both threads walk through the same instances at the same time,
+        // and each instance should get destroyed by exactly one of them
+        let barrier = Barrier::new(2);
+        let destroyed = thread::scope(|scope| {
+            let threads = [(); 2].map(|()| {
+                scope.spawn(|| {
+                    barrier.wait();
+                    let mut destroyed = 0;
+                    for mut instance in instances.iter().copied() {
+                        if instance.destroy() {
+                            destroyed += 1;
+                        }
+                    }
+                    destroyed
+                })
+            });
+            threads.map(|thread| thread.join().unwrap())
+        });
+
+        assert_eq!(destroyed.iter().sum::<usize>(), instances.len());
+        for instance in instances {
+            assert!(with(instance.dom_id, |_| ()).is_none());
         }
     }
 }
