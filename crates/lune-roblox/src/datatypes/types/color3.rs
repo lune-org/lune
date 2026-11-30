@@ -235,6 +235,7 @@ impl Color3 {
 
         See <https://www.w3.org/TR/WCAG21/#dfn-relative-luminance>
     */
+    #[must_use]
     pub fn luminance(self) -> f32 {
         let linear = |c: f32| {
             let c = c.clamp(0.0, 1.0);
@@ -252,6 +253,7 @@ impl Color3 {
 
         See <https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio>
     */
+    #[must_use]
     pub fn contrast_ratio(self, other: Self) -> f32 {
         let (a, b) = (self.luminance(), other.luminance());
         (a.max(b) + 0.05) / (a.min(b) + 0.05)
