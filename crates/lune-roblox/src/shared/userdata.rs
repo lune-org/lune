@@ -213,16 +213,36 @@ where
     })
 }
 
+pub trait CheckedDiv<Rhs = Self> {
+    type Output;
+    #[must_use]
+    fn checked_div(self, rhs: Rhs) -> Option<Self::Output>;
+}
+
+// NOTE: Integer division by zero would panic, so the integer datatypes
+// use checked division and raise the same error that Roblox does instead
+fn divide_by_zero_error() -> LuaError {
+    LuaError::runtime("Divide by zero exception")
+}
+
 pub fn userdata_impl_div_i32<D>(_: &Lua, datatype: &D, rhs: LuaValue) -> LuaResult<D>
 where
-    D: LuaUserData + ops::Div<D, Output = D> + ops::Div<i32, Output = D> + Copy + 'static,
+    D: LuaUserData + CheckedDiv<D, Output = D> + CheckedDiv<i32, Output = D> + Copy + 'static,
 {
     match &rhs {
-        LuaValue::Number(n) => return Ok(*datatype / *n as i32),
-        LuaValue::Integer(i) => return Ok(*datatype / *i as i32),
+        LuaValue::Number(n) => {
+            return datatype
+                .checked_div(*n as i32)
+                .ok_or_else(divide_by_zero_error);
+        }
+        LuaValue::Integer(i) => {
+            return datatype
+                .checked_div(*i as i32)
+                .ok_or_else(divide_by_zero_error);
+        }
         LuaValue::UserData(ud) => {
             if let Ok(vec) = ud.borrow::<D>() {
-                return Ok(*datatype / *vec);
+                return datatype.checked_div(*vec).ok_or_else(divide_by_zero_error);
             }
         }
         _ => {}

@@ -62,52 +62,76 @@ impl fmt::Display for Vector2int16 {
     }
 }
 
+impl Vector2int16 {
+    fn wrapped(v: IVec2) -> Self {
+        Self(v.as_i16vec2().as_ivec2())
+    }
+}
+
 impl ops::Neg for Vector2int16 {
     type Output = Self;
     fn neg(self) -> Self::Output {
-        Vector2int16(-self.0)
+        Self::wrapped(-self.0)
     }
 }
 
 impl ops::Add for Vector2int16 {
     type Output = Self;
     fn add(self, rhs: Self) -> Self::Output {
-        Vector2int16(self.0 + rhs.0)
+        Self::wrapped(self.0 + rhs.0)
     }
 }
 
 impl ops::Sub for Vector2int16 {
     type Output = Self;
     fn sub(self, rhs: Self) -> Self::Output {
-        Vector2int16(self.0 - rhs.0)
+        Self::wrapped(self.0 - rhs.0)
     }
 }
 
 impl ops::Mul for Vector2int16 {
     type Output = Vector2int16;
     fn mul(self, rhs: Self) -> Self::Output {
-        Self(self.0 * rhs.0)
+        Self::wrapped(self.0 * rhs.0)
     }
 }
 
 impl ops::Mul<i32> for Vector2int16 {
     type Output = Vector2int16;
     fn mul(self, rhs: i32) -> Self::Output {
-        Self(self.0 * rhs)
+        Self::wrapped(self.0 * i32::from(rhs as i16))
     }
 }
 
 impl ops::Div for Vector2int16 {
     type Output = Vector2int16;
     fn div(self, rhs: Self) -> Self::Output {
-        Self(self.0 / rhs.0)
+        Self::wrapped(self.0 / rhs.0)
     }
 }
 
 impl ops::Div<i32> for Vector2int16 {
     type Output = Vector2int16;
     fn div(self, rhs: i32) -> Self::Output {
-        Self(self.0 / rhs)
+        Self::wrapped(self.0 / rhs)
+    }
+}
+
+impl CheckedDiv for Vector2int16 {
+    type Output = Vector2int16;
+    fn checked_div(self, rhs: Self) -> Option<Self::Output> {
+        if rhs.0.cmpeq(IVec2::ZERO).any() {
+            None
+        } else {
+            Some(self / rhs)
+        }
+    }
+}
+
+impl CheckedDiv<i32> for Vector2int16 {
+    type Output = Vector2int16;
+    fn checked_div(self, rhs: i32) -> Option<Self::Output> {
+        if rhs == 0 { None } else { Some(self / rhs) }
     }
 }
 

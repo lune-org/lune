@@ -36,3 +36,28 @@ assert(Vector2int16.new(2, 4) / Vector2int16.new(1, 2) == Vector2int16.new(2, 2)
 assert(Vector2int16.new(2, 4) * 2 == Vector2int16.new(4, 8))
 assert(2 * Vector2int16.new(2, 4) == Vector2int16.new(4, 8)) -- scalar on the left
 assert(Vector2int16.new(2, 4) / 2 == Vector2int16.new(1, 2))
+
+-- Ops wrap around the 16-bit range, as in Roblox
+
+assert(Vector2int16.new(32767, 0) + Vector2int16.new(1, 0) == Vector2int16.new(-32768, 0))
+assert(Vector2int16.new(-32768, 0) - Vector2int16.new(1, 0) == Vector2int16.new(32767, 0))
+assert(-Vector2int16.new(-32768, 0) == Vector2int16.new(-32768, 0))
+assert(Vector2int16.new(300, 0) * Vector2int16.new(300, 0) == Vector2int16.new(24464, 0))
+assert(Vector2int16.new(100, 0) * 1000 == Vector2int16.new(-31072, 0))
+assert(Vector2int16.new(30000, 0) * 30000 * 30000 == Vector2int16.new(-20480, 0))
+assert(Vector2int16.new(-32768, 0) / -1 == Vector2int16.new(-32768, 0))
+
+-- Dividing by zero is an error, as in Roblox
+
+local function assertDivideByZero(f: () -> any)
+	local success, message = pcall(f)
+	assert(not success)
+	assert(string.find(tostring(message), "by zero", 1, true))
+end
+
+assertDivideByZero(function()
+	return Vector2int16.new(1, 2) / 0
+end)
+assertDivideByZero(function()
+	return Vector2int16.new(1, 2) / Vector2int16.new(1, 0)
+end)
