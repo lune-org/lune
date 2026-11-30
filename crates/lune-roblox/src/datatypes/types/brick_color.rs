@@ -54,10 +54,10 @@ impl LuaExportsTable for BrickColor {
         };
 
         let brick_color_palette = |_: &Lua, index: f64| {
-            let index = index as u16;
-            if index == 0 {
-                Err(LuaError::RuntimeError("Invalid index".to_string()))
-            } else if let Some(number) = BRICK_COLOR_PALETTE.get((index - 1) as usize) {
+            // NOTE: Palette indices are zero-based, unlike most other indices in Luau
+            if let Ok(index) = usize::try_from(index as i64)
+                && let Some(number) = BRICK_COLOR_PALETTE.get(index)
+            {
                 Ok(color_from_number(*number))
             } else {
                 Err(LuaError::RuntimeError("Invalid index".to_string()))
