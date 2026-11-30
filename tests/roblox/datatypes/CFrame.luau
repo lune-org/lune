@@ -168,6 +168,12 @@ assertEq(
 )
 -- stylua: ignore end
 
+-- Axis angles work with an axis of any length, as in Roblox
+
+assertEq(CFrame.fromAxisAngle(Vector3.yAxis, math.pi / 2), CFrame.Angles(0, math.pi / 2, 0))
+assertEq(CFrame.fromAxisAngle(Vector3.new(0, 2, 0), math.pi / 2), CFrame.Angles(0, math.pi / 2, 0))
+assertEq(CFrame.fromAxisAngle(Vector3.new(3, 0, 0), math.pi / 4), CFrame.Angles(math.pi / 4, 0, 0))
+
 -- TODO: More methods
 
 -- CFrames on instances
