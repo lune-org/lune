@@ -25,6 +25,13 @@ assert(BrickColor.new("Really red").Number == 1004)
 assert(BrickColor.new("Really red").Name == "Really red")
 assert(BrickColor.new("Really red").Color == Color3.new(1, 0, 0))
 
+-- Unknown names and numbers give the default, Medium stone grey
+
+assert(BrickColor.new("Not a real color").Number == 194)
+assert(BrickColor.new("Not a real color").Name == "Medium stone grey")
+assert(BrickColor.new(5000).Number == 194)
+assert(BrickColor.new(5000).Name == "Medium stone grey")
+
 -- Ops
 
 assert(not pcall(function()
