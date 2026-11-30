@@ -7,6 +7,7 @@ use rbx_dom_weak::types::{
 
 use lune_utils::TableBuilder;
 
+use crate::datatypes::util::validate_sequence_times;
 use crate::exports::LuaExportsTable;
 
 use super::{super::*, Color3, ColorSequenceKeypoint};
@@ -61,6 +62,8 @@ impl LuaExportsTable for ColorSequence {
                     ],
                 })
             } else if let Ok(keypoints) = ArgsKeypoints::from_lua_multi(args, lua) {
+                let times = keypoints.iter().map(|k| k.time).collect::<Vec<_>>();
+                validate_sequence_times("ColorSequence", &times)?;
                 Ok(ColorSequence {
                     keypoints: keypoints.iter().map(|k| **k).collect(),
                 })

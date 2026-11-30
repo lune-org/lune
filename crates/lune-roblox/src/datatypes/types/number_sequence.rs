@@ -7,6 +7,7 @@ use rbx_dom_weak::types::{
 
 use lune_utils::TableBuilder;
 
+use crate::datatypes::util::validate_sequence_times;
 use crate::exports::LuaExportsTable;
 
 use super::{super::*, NumberSequenceKeypoint};
@@ -65,6 +66,8 @@ impl LuaExportsTable for NumberSequence {
                     ],
                 })
             } else if let Ok(keypoints) = ArgsKeypoints::from_lua_multi(args, lua) {
+                let times = keypoints.iter().map(|k| k.time).collect::<Vec<_>>();
+                validate_sequence_times("NumberSequence", &times)?;
                 Ok(NumberSequence {
                     keypoints: keypoints.iter().map(|k| **k).collect(),
                 })
