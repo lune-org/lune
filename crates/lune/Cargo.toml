@@ -1,6 +1,6 @@
 [package]
 name = "lune"
-version = "0.11.1"
+version = "0.11.2"
 edition = "2024"
 license = "MPL-2.0"
 repository = "https://github.com/lune-org/lune"
@@ -50,8 +50,8 @@ cli = ["dep:clap", "dep:rustyline", "dep:zip", "dep:lune-std-net"]
 workspace = true
 
 [dependencies]
-mlua = { version = "0.12.2", features = ["luau"] }
-mlua-luau-scheduler = { version = "0.3.0", path = "../mlua-luau-scheduler" }
+mlua = { version = "0.12.3", features = ["luau"] }
+mlua-luau-scheduler = { version = "0.3.1", path = "../mlua-luau-scheduler" }
 
 anyhow = "1.0"
 console = "0.16"
@@ -68,9 +68,9 @@ futures-lite = "2.6"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
-lune-std = { optional = true, version = "0.4.1", path = "../lune-std" }
-lune-std-net = { optional = true, version = "0.4.0", path = "../lune-std-net" }
-lune-utils = { version = "0.4.0", path = "../lune-utils" }
+lune-std = { optional = true, version = "0.4.2", path = "../lune-std" }
+lune-std-net = { optional = true, version = "0.4.1", path = "../lune-std-net" }
+lune-utils = { version = "0.4.1", path = "../lune-utils" }
 
 ### CLI
 

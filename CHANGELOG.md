@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added `GetLuminance`, `GetContrastRatio` and `GetContrastingColor` methods to the `Color3` datatype in `@lune/roblox`
 
+### Changed
+
+- Updated to Luau version `0.748`
+
 ### Fixed
 
 - Fixed not being able to set Instance reference properties to `nil`
