@@ -113,3 +113,41 @@ assertRoundTrips("ff8000")
 assert(Color3.fromHex("AABBCC"):ToHex() == "aabbcc")
 assert(Color3.fromHex("aabbcc"):ToHex() == "aabbcc")
 assert(Color3.fromHex("AABBCC") == Color3.fromHex("aabbcc"))
+
+-- Luminance and contrast follow WCAG 2.1, as in Roblox
+
+local function assertApprox(actual: number, expected: number)
+	assert(math.abs(actual - expected) < 1e-4, `expected {expected}, got {actual}`)
+end
+
+assertApprox(Color3.new(0, 0, 0):GetLuminance(), 0)
+assertApprox(Color3.new(1, 1, 1):GetLuminance(), 1)
+assertApprox(Color3.new(1, 0, 0):GetLuminance(), 0.2126)
+assertApprox(Color3.new(0, 1, 0):GetLuminance(), 0.7152)
+assertApprox(Color3.new(0, 0, 1):GetLuminance(), 0.0722)
+assertApprox(Color3.new(0.5, 0.5, 0.5):GetLuminance(), 0.214041)
+
+-- Out-of-range components are clamped before computing luminance
+
+assertApprox(Color3.new(2, 2, 2):GetLuminance(), 1)
+assertApprox(Color3.new(-1, -1, -1):GetLuminance(), 0)
+
+assertApprox(Color3.new(0, 0, 0):GetContrastRatio(Color3.new(1, 1, 1)), 21)
+assertApprox(Color3.new(1, 1, 1):GetContrastRatio(Color3.new(0, 0, 0)), 21)
+assertApprox(Color3.fromHex("777777"):GetContrastRatio(Color3.new(1, 1, 1)), 4.478089)
+assertApprox(Color3.new(0.25, 0.5, 1):GetContrastRatio(Color3.new(0.25, 0.5, 1)), 1)
+
+-- Without any candidates, black and white are used
+
+assert(Color3.new(0.1, 0.1, 0.1):GetContrastingColor() == Color3.new(1, 1, 1))
+assert(Color3.new(0.9, 0.9, 0.9):GetContrastingColor() == Color3.new(0, 0, 0))
+
+local red, blue = Color3.new(1, 0, 0), Color3.new(0, 0, 1)
+assert(Color3.new(1, 1, 0):GetContrastingColor(red, blue) == blue)
+assert(Color3.new(1, 1, 0):GetContrastingColor(blue, red) == blue)
+
+-- Ties go to the earliest candidate, and these both clamp to white
+
+local white, brighterWhite = Color3.new(1, 1, 1), Color3.new(2, 2, 2)
+assert(Color3.new(0, 0, 0):GetContrastingColor(brighterWhite, white) == brighterWhite)
+assert(Color3.new(0, 0, 0):GetContrastingColor(white, brighterWhite) == white)

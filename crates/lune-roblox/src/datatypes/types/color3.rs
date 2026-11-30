@@ -4,7 +4,7 @@ use core::fmt;
 use std::ops;
 
 use glam::Vec3;
-use mlua::prelude::*;
+use mlua::{Variadic, prelude::*};
 use rbx_dom_weak::types::{Color3 as DomColor3, Color3uint8 as DomColor3uint8};
 
 use lune_utils::TableBuilder;
@@ -185,6 +185,36 @@ impl LuaUserData for Color3 {
                     .round() as u8,
             ))
         });
+        methods.add_method("GetLuminance", |_, this, ()| Ok(this.luminance()));
+        methods.add_method(
+            "GetContrastRatio",
+            |_, this, other: LuaUserDataRef<Color3>| Ok(this.contrast_ratio(*other)),
+        );
+        methods.add_method(
+            "GetContrastingColor",
+            |_, this, candidates: Variadic<LuaUserDataRef<Color3>>| {
+                let candidates = if candidates.is_empty() {
+                    let black = Color3::default();
+                    let white = Color3 {
+                        r: 1.0,
+                        g: 1.0,
+                        b: 1.0,
+                    };
+                    vec![black, white]
+                } else {
+                    candidates.iter().map(|c| **c).collect()
+                };
+                // NOTE: Ties must go to the earliest candidate, so this can not use max_by,
+                // which returns the last of multiple equal elements instead of the first
+                Ok(candidates.into_iter().reduce(|best, candidate| {
+                    if this.contrast_ratio(candidate) > this.contrast_ratio(best) {
+                        candidate
+                    } else {
+                        best
+                    }
+                }))
+            },
+        );
         // Metamethods
         methods.add_meta_method(LuaMetaMethod::Eq, userdata_impl_eq);
         methods.add_meta_method(LuaMetaMethod::ToString, userdata_impl_to_string);
@@ -193,6 +223,38 @@ impl LuaUserData for Color3 {
         methods.add_meta_method(LuaMetaMethod::Sub, userdata_impl_sub);
         methods.add_meta_function(LuaMetaMethod::Mul, userdata_impl_mul_f32::<Self>);
         methods.add_meta_method(LuaMetaMethod::Div, userdata_impl_div_f32);
+    }
+}
+
+impl Color3 {
+    /**
+        Gets the relative luminance of the color, as defined by WCAG 2.1.
+
+        Components are clamped to the 0 - 1 range first, the same as in
+        Roblox, so out-of-range colors act like their clamped equivalents.
+
+        See <https://www.w3.org/TR/WCAG21/#dfn-relative-luminance>
+    */
+    pub fn luminance(self) -> f32 {
+        let linear = |c: f32| {
+            let c = c.clamp(0.0, 1.0);
+            if c <= 0.04045 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * linear(self.r) + 0.7152 * linear(self.g) + 0.0722 * linear(self.b)
+    }
+
+    /**
+        Gets the contrast ratio between this color and another, as defined by WCAG 2.1.
+
+        See <https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio>
+    */
+    pub fn contrast_ratio(self, other: Self) -> f32 {
+        let (a, b) = (self.luminance(), other.luminance());
+        (a.max(b) + 0.05) / (a.min(b) + 0.05)
     }
 }
 
