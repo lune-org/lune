@@ -72,13 +72,14 @@ impl LuaExportsTable for PhysicalProperties {
                 acoustic_absorption,
             )) = ArgsNumbers::from_lua_multi(args, lua)
             {
+                // NOTE: Roblox clamps each component to the range it allows
                 Ok(PhysicalProperties {
-                    density,
-                    friction,
-                    friction_weight: friction_weight.unwrap_or(1.0),
-                    elasticity,
-                    elasticity_weight: elasticity_weight.unwrap_or(1.0),
-                    acoustic_absorption: acoustic_absorption.unwrap_or(1.0),
+                    density: density.clamp(0.0001, 100.0),
+                    friction: friction.clamp(0.0, 2.0),
+                    friction_weight: friction_weight.unwrap_or(1.0).clamp(0.0, 100.0),
+                    elasticity: elasticity.clamp(0.0, 1.0),
+                    elasticity_weight: elasticity_weight.unwrap_or(1.0).clamp(0.0, 100.0),
+                    acoustic_absorption: acoustic_absorption.unwrap_or(1.0).clamp(0.0, 1.0),
                 })
             } else {
                 // FUTURE: Better error message here using given arg types
