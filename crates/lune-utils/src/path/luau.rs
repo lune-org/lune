@@ -3,6 +3,8 @@
 */
 
 use std::{
+    cell::RefCell,
+    collections::HashMap,
     ffi::OsStr,
     fmt,
     path::{Path, PathBuf},
@@ -27,10 +29,26 @@ pub enum LuauFilePath {
     Directory(PathBuf),
 }
 
+thread_local! {
+    /// Successful resolutions, keyed by module path. Require-by-string resolves
+    /// every path segment again on every require, cached modules included, and
+    /// each resolution costs several filesystem calls. Failures are not cached,
+    /// so a module file created during a run still resolves.
+    static RESOLVE_CACHE: RefCell<HashMap<PathBuf, LuauFilePath>> = RefCell::new(HashMap::new());
+}
+
 impl LuauFilePath {
     fn resolve(module: impl AsRef<Path>) -> Result<Self, LuaNavigateError> {
         let module = module.as_ref();
+        if let Some(hit) = RESOLVE_CACHE.with_borrow(|cache| cache.get(module).cloned()) {
+            return Ok(hit);
+        }
+        let resolved = Self::resolve_uncached(module)?;
+        RESOLVE_CACHE.with_borrow_mut(|cache| cache.insert(module.to_path_buf(), resolved.clone()));
+        Ok(resolved)
+    }
 
+    fn resolve_uncached(module: &Path) -> Result<Self, LuaNavigateError> {
         // Modules named "init" are ambiguous and not allowed
         if module
             .file_name()

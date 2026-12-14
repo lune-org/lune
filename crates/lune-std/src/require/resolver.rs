@@ -1,4 +1,6 @@
 use std::{
+    cell::RefCell,
+    collections::HashMap,
     fs::read as read_file,
     io::Result as IoResult,
     path::{Path, PathBuf},
@@ -12,6 +14,12 @@ use lune_utils::path::{
 use mlua::prelude::*;
 
 use super::loader::RequireLoader;
+
+thread_local! {
+    /// Whether each directory holds a config file. Alias lookups walk every
+    /// parent directory on every require, so the answer is kept for the run.
+    static CONFIG_PRESENT: RefCell<HashMap<PathBuf, bool>> = RefCell::new(HashMap::new());
+}
 
 #[derive(Debug)]
 pub(crate) struct RequireResolver {
@@ -145,7 +153,13 @@ impl LuaRequire for RequireResolver {
     }
 
     fn has_config(&self) -> bool {
-        self.absolute.is_dir() && self.absolute.join(FILE_NAME_CONFIG).is_file()
+        let dir = &self.absolute;
+        if let Some(present) = CONFIG_PRESENT.with_borrow(|cache| cache.get(dir).copied()) {
+            return present;
+        }
+        let present = dir.is_dir() && dir.join(FILE_NAME_CONFIG).is_file();
+        CONFIG_PRESENT.with_borrow_mut(|cache| cache.insert(dir.clone(), present));
+        present
     }
 
     fn config(&self) -> IoResult<Vec<u8>> {
