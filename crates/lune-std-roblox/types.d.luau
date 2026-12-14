@@ -213,6 +213,7 @@ export type DataModel =
 	-- Writing a place file
 	local newPlaceFile = roblox.serializePlace(game)
 	fs.writeFile("myPlaceFile.rbxl", newPlaceFile)
+	game:Destroy()
 	```
 ]=]
 local roblox = {}
@@ -227,6 +228,10 @@ local roblox = {}
 	If reading a place file from a file path is desired, `fs.readFile`
 	can be used and the resulting string may be passed to this function.
 
+	Dropping Luau references alone does not free the deserialized place.
+	Call `:Destroy()` on the DataModel when you are done with the place
+	and its descendants, especially when processing multiple files.
+
 	### Example usage
 
 	```lua
@@ -235,6 +240,9 @@ local roblox = {}
 
 	local placeFile = fs.readFile("filePath.rbxl")
 	local game = roblox.deserializePlace(placeFile)
+	local workspace = game:GetService("Workspace")
+	print(#workspace:GetChildren())
+	game:Destroy()
 	```
 
 	@param contents The contents of the place to read
@@ -253,6 +261,11 @@ end
 	If reading a model file from a file path is desired, `fs.readFile`
 	can be used and the resulting string may be passed to this function.
 
+	A model can have multiple top-level instances. Dropping the returned
+	array alone does not free them. When you are done with the model,
+	call `:Destroy()` on each top-level instance. This also destroys its
+	descendants, even if you still hold references to them.
+
 	### Example usage
 
 	```lua
@@ -261,6 +274,13 @@ end
 
 	local modelFile = fs.readFile("filePath.rbxm")
 	local instances = roblox.deserializeModel(modelFile)
+	for _, instance in instances do
+		print(instance.Name)
+	end
+
+	for _, instance in instances do
+		instance:Destroy()
+	end
 	```
 
 	@param contents The contents of the model to read
