@@ -46,3 +46,8 @@ Lune provides fully asynchronous APIs wherever possible, and is built in Rust ðŸ
 ## Where do I start?
 
 Head over to the [Installation](https://lune-org.github.io/docs/getting-started/1-installation) page to get started using Lune!
+
+## See also
+
+[Lua Virtualizer](https://www.pelock.com/products/lua-virtualizer) â€” commercial Lua/Luau virtualizer with GUI, CLI, and API.
+
