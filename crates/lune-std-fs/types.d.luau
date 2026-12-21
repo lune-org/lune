@@ -29,8 +29,9 @@ export type MetadataPermissions = {
 
 	This is a dictionary that will contain the following values:
 
-	* `kind` - If the target path is a `file`, `dir` or `symlink`
+	* `kind` - If the target path is a `file` or `dir`. Symlinks are followed, so this is the kind of what they point to
 	* `exists` - If the target path exists
+	* `size` - The size of the file in bytes. Not included for directories
 	* `createdAt` - The timestamp represented as a `DateTime` object at which the file or directory was created
 	* `modifiedAt` - The timestamp represented as a `DateTime` object at which the file or directory was last modified
 	* `accessedAt` - The timestamp represented as a `DateTime` object at which the file or directory was last accessed
@@ -72,7 +73,7 @@ export type Metadata =
 	@interface WriteOptions
 	@within FS
 
-	Options for filesystem APIs what write to files and/or directories.
+	Options for filesystem APIs that write to files and/or directories.
 
 	This is a dictionary that may contain one or more of the following values:
 
@@ -166,9 +167,11 @@ function fs.writeFile(path: string, contents: buffer | string) end
 
 	Creates a directory and its parent directories if they are missing.
 
+	Does nothing if the directory already exists.
+
 	An error will be thrown in the following situations:
 
-	* `path` already points to an existing file or directory.
+	* `path` or one of its parents already points to an existing file.
 	* The current process lacks permissions to create the directory or its missing parents.
 	* Some other I/O error occurred.
 
@@ -198,7 +201,7 @@ function fs.removeFile(path: string) end
 
 	An error will be thrown in the following situations:
 
-	* `path` is not an existing and empty directory.
+	* `path` does not point to an existing directory.
 	* The current process lacks permissions to remove the directory.
 	* Some other I/O error occurred.
 
