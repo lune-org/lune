@@ -1,4 +1,8 @@
-use hyper::{Method, Response as HyperResponse, Uri, body::Incoming, header::LOCATION};
+use hyper::{
+    HeaderMap, Method, Response as HyperResponse, Uri,
+    body::Incoming,
+    header::{HOST, HeaderValue, LOCATION},
+};
 
 use mlua::prelude::*;
 use url::Url;
@@ -49,6 +53,28 @@ pub async fn connect_tcp(host: String, port: u16, config: TcpConfig) -> LuaResul
     Ok(Tcp::from(stream))
 }
 
+/**
+    Adds a `Host` header for the given URL, unless one was already provided.
+
+    The port is included only when it is not the default one for the scheme.
+*/
+fn set_host_header(headers: &mut HeaderMap, url: &Url) -> Result<(), &'static str> {
+    if headers.contains_key(HOST) {
+        return Ok(());
+    }
+
+    if let Some(host) = url.host_str() {
+        let host = match url.port() {
+            Some(port) => format!("{host}:{port}"),
+            None => host.to_string(),
+        };
+        let host = HeaderValue::from_str(&host).map_err(|_| "Invalid host in URL")?;
+        headers.insert(HOST, host);
+    }
+
+    Ok(())
+}
+
 fn try_follow_redirect(
     url: &mut Url,
     request: &mut Request,
@@ -65,6 +91,8 @@ fn try_follow_redirect(
                 .parse()
                 .map_err(|_| "Invalid redirect URL")?;
             *url = new_url;
+            // A given Host header belongs to the previous URL
+            request.inner.headers_mut().remove(HOST);
         } else {
             url.set_path(new_uri.path());
         }
