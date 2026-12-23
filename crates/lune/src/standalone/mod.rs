@@ -2,6 +2,7 @@ use std::{env, process::ExitCode};
 
 use anyhow::Result;
 use lune::Runtime;
+use lune_utils::path::constants::STANDALONE_CHUNK_NAME;
 
 pub(crate) mod metadata;
 pub(crate) mod tracer;
@@ -31,7 +32,7 @@ pub async fn run(patched_bin: impl AsRef<[u8]>) -> Result<ExitCode> {
 
     let mut rt = Runtime::new()?.with_args(args);
 
-    let result = rt.run_custom("STANDALONE", meta.bytecode).await;
+    let result = rt.run_custom(STANDALONE_CHUNK_NAME, meta.bytecode).await;
 
     Ok(match result {
         Err(err) => {
