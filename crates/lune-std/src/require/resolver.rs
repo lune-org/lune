@@ -6,7 +6,7 @@ use std::{
 
 use lune_utils::path::{
     LuauModulePath, clean_path_and_make_absolute,
-    constants::{FILE_CHUNK_PREFIX, FILE_NAME_CONFIG},
+    constants::{FILE_CHUNK_PREFIX, FILE_NAME_CONFIG, STANDALONE_CHUNK_NAME},
     relative_path_normalize, relative_path_parent,
 };
 use mlua::prelude::*;
@@ -71,9 +71,15 @@ impl RequireResolver {
     }
 }
 
+/// Whether this is the main script of a standalone binary. Such a chunk name starts
+/// with `=`, meaning that it is not a path to a file.
+fn is_standalone_chunk(chunk_name: &str) -> bool {
+    chunk_name.strip_prefix('=') == Some(STANDALONE_CHUNK_NAME)
+}
+
 impl LuaRequire for RequireResolver {
     fn is_require_allowed(&self, chunk_name: &str) -> bool {
-        chunk_name.starts_with(FILE_CHUNK_PREFIX)
+        chunk_name.starts_with(FILE_CHUNK_PREFIX) || is_standalone_chunk(chunk_name)
     }
 
     fn reset(&mut self, chunk_name: &str) -> Result<(), LuaNavigateError> {
@@ -88,6 +94,13 @@ impl LuaRequire for RequireResolver {
             let abs = clean_path_and_make_absolute(&rel);
 
             self.navigate_to(rel, abs)
+        } else if is_standalone_chunk(chunk_name) {
+            // There is no file to resolve here, but requires still need a place to start
+            // from, which is as if the script was in the current working directory
+            self.relative = relative_path_normalize(Path::new(STANDALONE_CHUNK_NAME));
+            self.absolute = clean_path_and_make_absolute(&self.relative);
+
+            Ok(())
         } else {
             Err(LuaNavigateError::Other(LuaError::runtime(
                 "cannot reset require state from non-file chunk",
