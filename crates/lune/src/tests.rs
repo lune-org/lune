@@ -208,6 +208,7 @@ create_tests! {
     roblox_instance_classes_data_model: "roblox/instance/classes/DataModel",
     roblox_instance_classes_workspace: "roblox/instance/classes/Workspace",
     roblox_instance_classes_terrain: "roblox/instance/classes/Terrain",
+    roblox_instance_classes_viewport_frame: "roblox/instance/classes/ViewportFrame",
 
     roblox_instance_custom_async: "roblox/instance/custom/async",
     roblox_instance_custom_classes: "roblox/instance/custom/classes",
