@@ -119,7 +119,8 @@ type ServeWebSocketHandler = (socket: WebSocket) -> ()
 	* `handleRequest` for handling normal http requests, equivalent to just passing a function to `net.serve`
 	* `handleWebSocket` for handling web socket requests, which will receive a `WebSocket` object as its first and only parameter
 
-	When setting `address`, the `handleRequest` callback must also be defined.
+	At least one of `handleRequest` or `handleWebSocket` must be defined,
+	whether or not `address` is set.
 
 	### Example Usage
 
