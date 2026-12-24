@@ -21,6 +21,13 @@ local text = stdio.prompt("text", "Type some text")
 assert(#text > 0, "Did not get any text")
 print(`Got text '{text}'\n`)
 
+-- Unformatted text prompt, message should be printed exactly as given
+-- with no extra formatting or line rewriting, multi-line included
+
+local unformatted = stdio.prompt("text", "Type some more text\n> ", nil, { formatting = false })
+assert(#unformatted > 0, "Did not get any text from unformatted prompt")
+print(`Got unformatted text '{unformatted}'\n`)
+
 passed = true
 
 -- Confirmation prompt

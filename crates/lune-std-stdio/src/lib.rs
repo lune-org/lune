@@ -20,7 +20,7 @@ use lune_utils::{
 mod prompt;
 mod style_and_color;
 
-use self::prompt::{PromptOptions, PromptResult, prompt};
+use self::prompt::{PromptKind, PromptOptions, PromptResult, prompt, unformatted_text_result};
 use self::style_and_color::{ColorKind, StyleKind};
 
 const FORMAT_CONFIG: ValueFormatConfig = ValueFormatConfig::new()
@@ -104,6 +104,28 @@ async fn stdio_read_to_end(lua: Lua, (): ()) -> LuaResult<LuaString> {
 }
 
 async fn stdio_prompt(lua: Lua, options: PromptOptions) -> LuaResult<PromptResult> {
+    // Unformatted text prompts are a plain write of the message exactly
+    // as given, followed by reading a single line from stdin. This is
+    // what REPLs and other command line interfaces want, and unlike
+    // the formatted prompt it does not clear or rewrite lines, so
+    // multi-line messages work as expected. The message is written to
+    // stderr, same as the formatted prompt, to keep stdout clean.
+    // Reading goes through the shared stdin handle so that mixing
+    // this with `stdio.readLine` does not lose buffered input.
+    if matches!(options.kind, PromptKind::Text) && !options.formatting {
+        let mut stderr = Unblock::new(stderr());
+        stderr
+            .write_all(options.text.as_deref().unwrap_or_default().as_bytes())
+            .await?;
+        stderr.flush().await?;
+        let mut line = String::new();
+        let mut handle = STDIN.lock_arc().await;
+        handle.read_line(&mut line).await?;
+        return Ok(PromptResult::String(unformatted_text_result(
+            &line,
+            options.default_string,
+        )));
+    }
     lua.spawn_blocking(move || prompt(options))
         .await
         .into_lua_err()

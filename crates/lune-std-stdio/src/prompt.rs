@@ -1,6 +1,9 @@
 use std::{fmt, str::FromStr};
 
-use dialoguer::{Confirm, Input, MultiSelect, Select, theme::ColorfulTheme};
+use dialoguer::{
+    Confirm, Input, MultiSelect, Select,
+    theme::{ColorfulTheme, SimpleTheme, Theme},
+};
 use mlua::prelude::*;
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -78,6 +81,7 @@ pub struct PromptOptions {
     pub default_string: Option<String>,
     pub default_bool: Option<bool>,
     pub options: Option<Vec<String>>,
+    pub formatting: bool,
 }
 
 impl FromLuaMulti for PromptOptions {
@@ -119,6 +123,30 @@ impl FromLuaMulti for PromptOptions {
                 }
             },
         };
+        // Argument #4 - extra options (optional), currently only
+        // `formatting` which defaults to true for backwards compatibility
+        let formatting = match values.pop_front() {
+            None => true,
+            Some(LuaValue::Nil) => true,
+            Some(LuaValue::Table(t)) => match t.get::<LuaValue>("formatting")? {
+                LuaValue::Nil => true,
+                LuaValue::Boolean(b) => b,
+                value => {
+                    return Err(LuaError::FromLuaConversionError {
+                        from: value.type_name(),
+                        to: "PromptOptions".to_string(),
+                        message: Some("Option 'formatting' must be a boolean or nil".to_string()),
+                    });
+                }
+            },
+            Some(value) => {
+                return Err(LuaError::FromLuaConversionError {
+                    from: value.type_name(),
+                    to: "PromptOptions".to_string(),
+                    message: Some("Argument #4 must be a table or nil".to_string()),
+                });
+            }
+        };
         /*
             Make sure we got the required values for the specific prompt kind:
 
@@ -146,6 +174,7 @@ impl FromLuaMulti for PromptOptions {
             default_string,
             default_bool,
             options,
+            formatting,
         })
     }
 }
@@ -171,11 +200,39 @@ impl IntoLua for PromptResult {
     }
 }
 
+/**
+    Resolves the result of an unformatted text prompt from a raw line
+    read from stdin, stripping only the trailing line ending so that
+    any other whitespace the user typed is preserved. An empty line
+    falls back to the default value, if one was given, since there is
+    no interactive editing to pre-fill it with.
+*/
+#[must_use]
+pub fn unformatted_text_result(line: &str, default: Option<String>) -> String {
+    let line = line.strip_suffix('\n').unwrap_or(line);
+    let line = line.strip_suffix('\r').unwrap_or(line);
+    if line.is_empty() {
+        default.unwrap_or_default()
+    } else {
+        line.to_string()
+    }
+}
+
 pub fn prompt(options: PromptOptions) -> LuaResult<PromptResult> {
-    let theme = ColorfulTheme::default();
+    let colorful_theme = ColorfulTheme::default();
+    let simple_theme = SimpleTheme;
+    // Unformatted text prompts do not go through here at all, they are
+    // handled as a plain write + read of a line in the stdio library.
+    // For the other prompt kinds, disabling formatting removes the
+    // colors and symbols of the colorful theme.
+    let theme: &dyn Theme = if options.formatting {
+        &colorful_theme
+    } else {
+        &simple_theme
+    };
     match options.kind {
         PromptKind::Text => {
-            let input: String = Input::with_theme(&theme)
+            let input: String = Input::with_theme(theme)
                 .allow_empty(true)
                 .with_prompt(options.text.unwrap_or_default())
                 .with_initial_text(options.default_string.unwrap_or_default())
@@ -184,7 +241,7 @@ pub fn prompt(options: PromptOptions) -> LuaResult<PromptResult> {
             Ok(PromptResult::String(input))
         }
         PromptKind::Confirm => {
-            let mut prompt = Confirm::with_theme(&theme);
+            let mut prompt = Confirm::with_theme(theme);
             if let Some(b) = options.default_bool {
                 prompt = prompt.default(b);
             }
@@ -195,7 +252,7 @@ pub fn prompt(options: PromptOptions) -> LuaResult<PromptResult> {
             Ok(PromptResult::Boolean(result))
         }
         PromptKind::Select => {
-            let chosen = Select::with_theme(&theme)
+            let chosen = Select::with_theme(theme)
                 .with_prompt(options.text.unwrap_or_default())
                 .items(options.options.expect("Missing options in prompt options"))
                 .interact_opt()
@@ -206,7 +263,7 @@ pub fn prompt(options: PromptOptions) -> LuaResult<PromptResult> {
             })
         }
         PromptKind::MultiSelect => {
-            let chosen = MultiSelect::with_theme(&theme)
+            let chosen = MultiSelect::with_theme(theme)
                 .with_prompt(options.text.unwrap_or_default())
                 .items(options.options.expect("Missing options in prompt options"))
                 .interact_opt()
@@ -218,5 +275,77 @@ pub fn prompt(options: PromptOptions) -> LuaResult<PromptResult> {
                 }
             })
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse_prompt_options(lua: &Lua, code: &str) -> LuaResult<PromptOptions> {
+        let values: LuaMultiValue = lua.load(code).eval()?;
+        PromptOptions::from_lua_multi(values, lua)
+    }
+
+    #[test]
+    fn formatting_defaults_to_true() -> LuaResult<()> {
+        let lua = Lua::new();
+        let options = parse_prompt_options(&lua, r#"return "text", "Name""#)?;
+        assert!(options.formatting);
+        let options = parse_prompt_options(&lua, r#"return "text", "Name", nil, nil"#)?;
+        assert!(options.formatting);
+        let options = parse_prompt_options(&lua, r#"return "text", "Name", nil, {}"#)?;
+        assert!(options.formatting);
+        Ok(())
+    }
+
+    #[test]
+    fn formatting_can_be_disabled() -> LuaResult<()> {
+        let lua = Lua::new();
+        let options =
+            parse_prompt_options(&lua, r#"return "text", "> ", nil, { formatting = false }"#)?;
+        assert!(!options.formatting);
+        // The options table must not be confused with select options in argument #3
+        let options = parse_prompt_options(
+            &lua,
+            r#"return "select", "Pick", { "one", "two" }, { formatting = false }"#,
+        )?;
+        assert!(!options.formatting);
+        assert_eq!(
+            options.options,
+            Some(vec!["one".to_string(), "two".to_string()])
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn formatting_must_be_a_table() {
+        let lua = Lua::new();
+        assert!(parse_prompt_options(&lua, r#"return "text", "Name", nil, false"#).is_err());
+        assert!(
+            parse_prompt_options(&lua, r#"return "text", "Name", nil, { formatting = "no" }"#)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn unformatted_text_strips_only_line_ending() {
+        assert_eq!(unformatted_text_result("hello\n", None), "hello");
+        assert_eq!(unformatted_text_result("hello\r\n", None), "hello");
+        assert_eq!(unformatted_text_result("  hello  \n", None), "  hello  ");
+        assert_eq!(unformatted_text_result("hello", None), "hello");
+    }
+
+    #[test]
+    fn unformatted_text_empty_line_uses_default() {
+        assert_eq!(unformatted_text_result("\n", None), "");
+        assert_eq!(
+            unformatted_text_result("\n", Some("fallback".to_string())),
+            "fallback"
+        );
+        assert_eq!(
+            unformatted_text_result("typed\n", Some("fallback".to_string())),
+            "typed"
+        );
     }
 }
