@@ -10,12 +10,49 @@ export type Color =
 	| "white"
 export type Style = "reset" | "bold" | "dim"
 
+--[=[
+	@interface PromptOptions
+	@within Stdio
+
+	Options for `stdio.prompt`, a dictionary that may contain one or more of the following values:
+
+	* `formatting` - Whether to apply the default formatting (colors, symbols, and
+	  rewriting the prompt line after input) around the prompt message. Defaults to
+	  `true`. Set to `false` to print the message exactly as given, which is useful
+	  for REPLs and other command line interfaces. For `"text"` prompts this also
+	  reads a plain line from stdin without any line clearing, so multi-line
+	  messages work as expected.
+]=]
+export type PromptOptions = {
+	formatting: boolean?,
+}
+
 type PromptFn = (
 	(() -> string)
-	& ((kind: "text", message: string?, defaultOrOptions: string?) -> string)
-	& ((kind: "confirm", message: string, defaultOrOptions: boolean?) -> boolean)
-	& ((kind: "select", message: string?, defaultOrOptions: { string }) -> number?)
-	& ((kind: "multiselect", message: string?, defaultOrOptions: { string }) -> { number }?)
+	& ((
+		kind: "text",
+		message: string?,
+		defaultOrOptions: string?,
+		options: PromptOptions?
+	) -> string)
+	& ((
+		kind: "confirm",
+		message: string,
+		defaultOrOptions: boolean?,
+		options: PromptOptions?
+	) -> boolean)
+	& ((
+		kind: "select",
+		message: string?,
+		defaultOrOptions: { string },
+		options: PromptOptions?
+	) -> number?)
+	& ((
+		kind: "multiselect",
+		message: string?,
+		defaultOrOptions: { string },
+		options: PromptOptions?
+	) -> { number }?)
 )
 
 --[=[
@@ -34,8 +71,9 @@ type PromptFn = (
 	@param kind The kind of prompt to use
 	@param message The message to show the user
 	@param defaultOrOptions The default value for the prompt, or options to choose from for selection prompts
+	@param options Extra options for the prompt, see `PromptOptions` for more info
 ]=]
-local prompt: PromptFn = function(kind: any, message: any, defaultOrOptions: any)
+local prompt: PromptFn = function(kind: any, message: any, defaultOrOptions: any, options: any)
 	return nil :: any
 end
 
@@ -52,6 +90,9 @@ end
 	-- Prompting the user for basic input
 	local text: string = stdio.prompt("text", "Please write some text")
 	local confirmed: boolean = stdio.prompt("confirm", "Please confirm this action")
+
+	-- Prompting without any extra formatting, for REPLs and similar
+	local command: string = stdio.prompt("text", "> ", nil, { formatting = false })
 
 	-- Writing directly to stdout or stderr, without the auto-formatting of print/warn/error
 	stdio.write("Hello, ")
