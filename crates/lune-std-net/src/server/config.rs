@@ -3,6 +3,7 @@ use std::net::{IpAddr, Ipv4Addr};
 use mlua::prelude::*;
 
 const DEFAULT_IP_ADDRESS: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
+const DEFAULT_MAX_BODY_SIZE: usize = 128 << 20;
 
 const WEB_SOCKET_UPDGRADE_REQUEST_HANDLER: &str = r#"
 return {
@@ -19,6 +20,7 @@ pub struct ServeConfig {
     pub address: IpAddr,
     pub handle_request: LuaFunction,
     pub handle_web_socket: Option<LuaFunction>,
+    pub max_body_size: usize,
 }
 
 impl FromLua for ServeConfig {
@@ -29,12 +31,14 @@ impl FromLua for ServeConfig {
                 handle_request: f.clone(),
                 handle_web_socket: None,
                 address: DEFAULT_IP_ADDRESS,
+                max_body_size: DEFAULT_MAX_BODY_SIZE,
             })
         } else if let LuaValue::Table(t) = &value {
             // Table means custom options
             let address: Option<LuaString> = t.get("address")?;
             let handle_request: Option<LuaFunction> = t.get("handleRequest")?;
             let handle_web_socket: Option<LuaFunction> = t.get("handleWebSocket")?;
+            let max_body_size: Option<usize> = t.get("maxBodySize")?;
             if handle_request.is_some() || handle_web_socket.is_some() {
                 let address: IpAddr = match &address {
                     Some(addr) => {
@@ -65,6 +69,7 @@ impl FromLua for ServeConfig {
                             .expect("Failed to create default http responder function")
                     }),
                     handle_web_socket,
+                    max_body_size: max_body_size.unwrap_or(DEFAULT_MAX_BODY_SIZE),
                 })
             } else {
                 Err(LuaError::FromLuaConversionError {

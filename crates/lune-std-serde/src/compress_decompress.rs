@@ -3,7 +3,7 @@ use std::io::{Cursor, Read as _, Write as _, copy as copy_std};
 use mlua::prelude::*;
 
 use blocking::unblock;
-use futures_lite::io::{BufReader, copy};
+use futures_lite::io::{AsyncReadExt as _, BufReader, copy};
 use lz4::{Decoder, EncoderBuilder};
 
 use async_compression::{
@@ -176,32 +176,59 @@ pub async fn decompress(
     source: impl AsRef<[u8]>,
     format: CompressDecompressFormat,
 ) -> LuaResult<Vec<u8>> {
-    if let CompressDecompressFormat::LZ4 = format {
+    decompress_with_limit(source, format, usize::MAX).await
+}
+
+/**
+    Decompresses the given bytes using the specified format,
+    producing at most `limit` bytes of decompressed output.
+
+    # Errors
+
+    Errors when the decompression fails, or when
+    the decompressed output is larger than `limit`.
+*/
+pub async fn decompress_with_limit(
+    source: impl AsRef<[u8]>,
+    format: CompressDecompressFormat,
+    limit: usize,
+) -> LuaResult<Vec<u8>> {
+    let max_read = (limit as u64).saturating_add(1);
+
+    let bytes = if let CompressDecompressFormat::LZ4 = format {
         let source = source.as_ref().to_vec();
-        return unblock(move || decompress_lz4(source)).await.into_lua_err();
-    }
+        unblock(move || decompress_lz4(source, max_read)).await?
+    } else {
+        let mut bytes = Vec::new();
+        let reader = BufReader::new(source.as_ref());
 
-    let mut bytes = Vec::new();
-    let reader = BufReader::new(source.as_ref());
+        match format {
+            CompressDecompressFormat::Brotli => {
+                let mut decoder = BrotliDecoder::new(reader).take(max_read);
+                copy(&mut decoder, &mut bytes).await?;
+            }
+            CompressDecompressFormat::GZip => {
+                let mut decoder = GzipDecoder::new(reader).take(max_read);
+                copy(&mut decoder, &mut bytes).await?;
+            }
+            CompressDecompressFormat::ZLib => {
+                let mut decoder = ZlibDecoder::new(reader).take(max_read);
+                copy(&mut decoder, &mut bytes).await?;
+            }
+            CompressDecompressFormat::Zstd => {
+                let mut decoder = ZstdDecoder::new(reader).take(max_read);
+                copy(&mut decoder, &mut bytes).await?;
+            }
+            CompressDecompressFormat::LZ4 => unreachable!(),
+        }
 
-    match format {
-        CompressDecompressFormat::Brotli => {
-            let mut decoder = BrotliDecoder::new(reader);
-            copy(&mut decoder, &mut bytes).await?;
-        }
-        CompressDecompressFormat::GZip => {
-            let mut decoder = GzipDecoder::new(reader);
-            copy(&mut decoder, &mut bytes).await?;
-        }
-        CompressDecompressFormat::ZLib => {
-            let mut decoder = ZlibDecoder::new(reader);
-            copy(&mut decoder, &mut bytes).await?;
-        }
-        CompressDecompressFormat::Zstd => {
-            let mut decoder = ZstdDecoder::new(reader);
-            copy(&mut decoder, &mut bytes).await?;
-        }
-        CompressDecompressFormat::LZ4 => unreachable!(),
+        bytes
+    };
+
+    if bytes.len() > limit {
+        return Err(LuaError::runtime(format!(
+            "Decompressed data exceeds the maximum size of {limit} bytes"
+        )));
     }
 
     Ok(bytes)
@@ -232,7 +259,7 @@ fn compress_lz4(input: Vec<u8>) -> LuaResult<Vec<u8>> {
     Ok(output.into_inner())
 }
 
-fn decompress_lz4(input: Vec<u8>) -> LuaResult<Vec<u8>> {
+fn decompress_lz4(input: Vec<u8>, max_read: u64) -> LuaResult<Vec<u8>> {
     let mut input = Cursor::new(input);
 
     // Skip size for compatibility with old lz4-flex implementation
@@ -242,10 +269,10 @@ fn decompress_lz4(input: Vec<u8>) -> LuaResult<Vec<u8>> {
     let mut size = [0; 4];
     input.read_exact(&mut size)?;
 
-    let capacity = u32::from_le_bytes(size) as usize;
+    let capacity = u64::from(u32::from_le_bytes(size)).min(max_read) as usize;
     let mut output = Cursor::new(Vec::with_capacity(capacity));
 
-    let mut decoder = Decoder::new(input)?;
+    let mut decoder = Decoder::new(input)?.take(max_read);
     copy_std(&mut decoder, &mut output)?;
 
     Ok(output.into_inner())

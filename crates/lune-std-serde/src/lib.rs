@@ -9,7 +9,9 @@ mod compress_decompress;
 mod encode_decode;
 mod hash;
 
-pub use self::compress_decompress::{CompressDecompressFormat, compress, decompress};
+pub use self::compress_decompress::{
+    CompressDecompressFormat, compress, decompress, decompress_with_limit,
+};
 pub use self::encode_decode::{EncodeDecodeConfig, EncodeDecodeFormat, decode, encode};
 pub use self::hash::HashOptions;
 

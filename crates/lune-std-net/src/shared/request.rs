@@ -14,14 +14,20 @@ use crate::{
     },
 };
 
+const DEFAULT_MAX_BODY_SIZE: usize = 1 << 30;
+
 #[derive(Debug, Clone)]
 pub struct RequestOptions {
     pub decompress: bool,
+    pub max_body_size: usize,
 }
 
 impl Default for RequestOptions {
     fn default() -> Self {
-        Self { decompress: true }
+        Self {
+            decompress: true,
+            max_body_size: DEFAULT_MAX_BODY_SIZE,
+        }
     }
 }
 
@@ -38,7 +44,16 @@ impl FromLua for RequestOptions {
                     "Invalid option value for 'decompress' in request options".to_string(),
                 )),
             }?;
-            Ok(Self { decompress })
+            let max_body_size = match tab.get::<Option<usize>>("maxBodySize") {
+                Ok(max) => Ok(max.unwrap_or(DEFAULT_MAX_BODY_SIZE)),
+                Err(_) => Err(LuaError::RuntimeError(
+                    "Invalid option value for 'maxBodySize' in request options".to_string(),
+                )),
+            }?;
+            Ok(Self {
+                decompress,
+                max_body_size,
+            })
         } else {
             // Anything else is invalid
             Err(LuaError::FromLuaConversionError {
@@ -59,6 +74,7 @@ pub struct Request {
     pub(crate) address: Option<SocketAddr>,
     pub(crate) redirects: Option<usize>,
     pub(crate) decompress: bool,
+    pub(crate) max_body_size: usize,
 }
 
 impl Request {
@@ -68,16 +84,19 @@ impl Request {
     pub async fn from_incoming(
         incoming: HyperRequest<Incoming>,
         decompress: bool,
+        max_body_size: usize,
     ) -> LuaResult<Self> {
         let (parts, body) = incoming.into_parts();
 
-        let (body, decompress) = handle_incoming_body(&parts.headers, body, decompress).await?;
+        let (body, decompress) =
+            handle_incoming_body(&parts.headers, body, decompress, max_body_size).await?;
 
         Ok(Self {
             inner: HyperRequest::from_parts(parts, ReadableBody::from(body)),
             address: None,
             redirects: None,
             decompress,
+            max_body_size,
         })
     }
 
@@ -164,6 +183,7 @@ impl<B: Into<ReadableBody>> From<HyperRequest<B>> for Request {
             address: None,
             redirects: None,
             decompress: false,
+            max_body_size: DEFAULT_MAX_BODY_SIZE,
         }
     }
 }
@@ -184,6 +204,7 @@ impl FromLua for Request {
                 address: None,
                 redirects: None,
                 decompress: RequestOptions::default().decompress,
+                max_body_size: DEFAULT_MAX_BODY_SIZE,
             })
         } else if let LuaValue::Table(tab) = value {
             // If we got a table we are able to configure the
@@ -232,6 +253,7 @@ impl FromLua for Request {
                 address: None,
                 redirects: None,
                 decompress: options.decompress,
+                max_body_size: options.max_body_size,
             })
         } else {
             // Anything else is invalid

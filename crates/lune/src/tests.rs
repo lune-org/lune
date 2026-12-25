@@ -122,13 +122,16 @@ create_tests! {
     net_request_methods: "net/request/methods",
     net_request_query: "net/request/query",
     net_request_redirect: "net/request/redirect",
+    net_request_redirect_headers: "net/request/redirect_headers",
 
     net_serve_addresses: "net/serve/addresses",
+    net_serve_body_limit: "net/serve/body_limit",
     net_serve_handles: "net/serve/handles",
     net_serve_non_blocking: "net/serve/non_blocking",
     net_serve_requests: "net/serve/requests",
     net_serve_responses: "net/serve/responses",
     net_serve_websockets: "net/serve/websockets",
+    net_serve_websocket_ping: "net/serve/websocket_ping",
 
     net_socket_basic: "net/socket/basic",
     net_socket_wss: "net/socket/wss",

@@ -13,9 +13,11 @@ export type HttpHeaderMap = HttpQueryOrHeaderMap
 	This is a dictionary that may contain one or more of the following values:
 
 	* `decompress` - If the request body should be automatically decompressed when possible. Defaults to `true`
+	* `maxBodySize` - The maximum size of the response body in bytes, both before and after decompression. Defaults to 1 GiB
 ]=]
 export type FetchParamsOptions = {
 	decompress: boolean?,
+	maxBodySize: number?,
 }
 
 --[=[
@@ -118,6 +120,7 @@ type ServeWebSocketHandler = (socket: WebSocket) -> ()
 	* `address` for setting the IP address to serve from. Defaults to the loopback interface (`http://localhost`).
 	* `handleRequest` for handling normal http requests, equivalent to just passing a function to `net.serve`
 	* `handleWebSocket` for handling web socket requests, which will receive a `WebSocket` object as its first and only parameter
+	* `maxBodySize` for setting the maximum size of request bodies in bytes, both before and after decompression. Defaults to 128 MiB
 
 	When setting `address`, the `handleRequest` callback must also be defined.
 
@@ -139,6 +142,7 @@ export type ServeConfig = {
 	address: string?,
 	handleRequest: ServeHttpHandler?,
 	handleWebSocket: ServeWebSocketHandler?,
+	maxBodySize: number?,
 }
 
 --[=[

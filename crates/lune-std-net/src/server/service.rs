@@ -62,8 +62,9 @@ impl HyperService<HyperRequest<Incoming>> for Service {
         let lua = self.lua.clone();
         let address = self.address;
         let handler = self.config.handle_request.clone();
+        let max_body_size = self.config.max_body_size;
         Box::pin(async move {
-            match handle_request(lua, handler, req, address).await {
+            match handle_request(lua, handler, req, address, max_body_size).await {
                 Ok(response) => Ok(response),
                 Err(_err) => {
                     // TODO: Propagate the error somehow?
@@ -82,8 +83,9 @@ async fn handle_request(
     handler: LuaFunction,
     request: HyperRequest<Incoming>,
     address: SocketAddr,
+    max_body_size: usize,
 ) -> LuaResult<HyperResponse<ReadableBody>> {
-    let request = Request::from_incoming(request, true)
+    let request = Request::from_incoming(request, true, max_body_size)
         .await?
         .with_address(address);
 

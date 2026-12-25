@@ -12,6 +12,8 @@ pub enum DateTimeError {
     InvalidTime,
     #[error("ambiguous date or time")]
     Ambiguous,
+    #[error("invalid or unsupported format string")]
+    InvalidFormat,
     #[error("date or time is outside allowed range")]
     OutOfRangeUnspecified,
     #[error("{name} must be within range {min} -> {max}, got {value}")]

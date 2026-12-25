@@ -3,6 +3,7 @@ use std::cmp::Ordering;
 use mlua::prelude::*;
 
 use chrono::DateTime as ChronoDateTime;
+use chrono::format::{Fixed, Item, Numeric, StrftimeItems};
 use chrono::prelude::*;
 use chrono_lc::LocaleDate;
 
@@ -127,16 +128,17 @@ impl DateTime {
         `format` and `locale` default to `"%Y-%m-%d %H:%M:%S"` and `"en"` respectively.
 
         See [`chrono_lc::DateTime::formatl`] for additional details.
+
+        # Errors
+
+        Returns an error if the format string is invalid or unsupported.
     */
-    #[must_use]
-    pub fn format_string_local(&self, format: Option<&str>, locale: Option<&str>) -> String {
-        self.inner
-            .with_timezone(&Local)
-            .formatl(
-                format.unwrap_or(DEFAULT_FORMAT),
-                locale.unwrap_or(DEFAULT_LOCALE),
-            )
-            .to_string()
+    pub fn format_string_local(
+        &self,
+        format: Option<&str>,
+        locale: Option<&str>,
+    ) -> DateTimeResult<String> {
+        format_string(&self.inner.with_timezone(&Local), format, locale)
     }
 
     /**
@@ -146,16 +148,17 @@ impl DateTime {
         `format` and `locale` default to `"%Y-%m-%d %H:%M:%S"` and `"en"` respectively.
 
         See [`chrono_lc::DateTime::formatl`] for additional details.
+
+        # Errors
+
+        Returns an error if the format string is invalid or unsupported.
     */
-    #[must_use]
-    pub fn format_string_universal(&self, format: Option<&str>, locale: Option<&str>) -> String {
-        self.inner
-            .with_timezone(&Utc)
-            .formatl(
-                format.unwrap_or(DEFAULT_FORMAT),
-                locale.unwrap_or(DEFAULT_LOCALE),
-            )
-            .to_string()
+    pub fn format_string_universal(
+        &self,
+        format: Option<&str>,
+        locale: Option<&str>,
+    ) -> DateTimeResult<String> {
+        format_string(&self.inner.with_timezone(&Utc), format, locale)
     }
 
     /**
@@ -227,6 +230,30 @@ impl DateTime {
     }
 }
 
+fn format_string<Tz: TimeZone>(
+    date_time: &ChronoDateTime<Tz>,
+    format: Option<&str>,
+    locale: Option<&str>,
+) -> DateTimeResult<String> {
+    let format = format.unwrap_or(DEFAULT_FORMAT);
+    let is_unsupported = |item| {
+        matches!(
+            item,
+            Item::Error
+                | Item::Numeric(Numeric::Quarter | Numeric::Internal(_), _)
+                | Item::Fixed(Fixed::Internal(_))
+        )
+    };
+
+    if StrftimeItems::new(format).any(is_unsupported) {
+        return Err(DateTimeError::InvalidFormat);
+    }
+
+    Ok(date_time
+        .formatl(format, locale.unwrap_or(DEFAULT_LOCALE))
+        .to_string())
+}
+
 impl LuaUserData for DateTime {
     fn add_fields<F: LuaUserDataFields<Self>>(fields: &mut F) {
         fields.add_field_method_get("unixTimestamp", |_, this| Ok(this.inner.timestamp()));
@@ -260,13 +287,13 @@ impl LuaUserData for DateTime {
         methods.add_method(
             "formatUniversalTime",
             |_, this, (format, locale): (Option<String>, Option<String>)| {
-                Ok(this.format_string_universal(format.as_deref(), locale.as_deref()))
+                Ok(this.format_string_universal(format.as_deref(), locale.as_deref())?)
             },
         );
         methods.add_method(
             "formatLocalTime",
             |_, this, (format, locale): (Option<String>, Option<String>)| {
-                Ok(this.format_string_local(format.as_deref(), locale.as_deref()))
+                Ok(this.format_string_local(format.as_deref(), locale.as_deref())?)
             },
         );
         methods.add_method("toUniversalTime", |_, this: &Self, ()| {

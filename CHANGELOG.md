@@ -8,6 +8,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Added a `maxBodySize` option to `net.serve` and to the `options` of `net.request`, for setting the maximum size of request and response bodies, both before and after decompression
+
+### Changed
+
+- Request bodies received by `net.serve` are now limited to 128 MiB by default, and response bodies received by `net.request` are now limited to 1 GiB by default. Use the new `maxBodySize` option to change these limits
+- `net.request` no longer forwards the `Authorization`, `Cookie`, `Proxy-Authorization` and `WWW-Authenticate` headers when following a redirect to a different origin
+- `DateTime:formatUniversalTime` and `DateTime:formatLocalTime` now throw an error when given an invalid or unsupported format string. If you use the `lune-std-datetime` crate as a dependency, `format_string_universal` and `format_string_local` now return a `Result`
+
+### Fixed
+
+- Fixed a panic in web socket `next` when receiving ping or pong frames
+- Fixed `net.serve` and `net.request` buffering and decompressing bodies of unlimited size, which could be used to exhaust all available memory
+- Fixed a panic in `DateTime:formatUniversalTime` and `DateTime:formatLocalTime` when given an invalid or unsupported format string
+
 ## `0.11.2` - November 30th, 2026
 
 ### Added

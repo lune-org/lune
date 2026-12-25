@@ -24,10 +24,12 @@ impl Response {
     pub async fn from_incoming(
         incoming: HyperResponse<Incoming>,
         decompress: bool,
+        max_body_size: usize,
     ) -> LuaResult<Self> {
         let (parts, body) = incoming.into_parts();
 
-        let (body, decompressed) = handle_incoming_body(&parts.headers, body, decompress).await?;
+        let (body, decompressed) =
+            handle_incoming_body(&parts.headers, body, decompress, max_body_size).await?;
 
         Ok(Self {
             inner: HyperResponse::from_parts(parts, ReadableBody::from(body)),

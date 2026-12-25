@@ -111,7 +111,7 @@ async fn fetch_inner(
             continue;
         }
 
-        break Response::from_incoming(incoming, request.decompress)
+        break Response::from_incoming(incoming, request.decompress, request.max_body_size)
             .await
             .map_err(|e| e.to_string());
     }
