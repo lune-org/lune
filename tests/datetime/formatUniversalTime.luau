@@ -13,3 +13,15 @@ assert(
 		== expectedTimeString,
 	"invalid ISO 8601 formatting for DateTime.formatTime()"
 )
+
+for _, format in { "%", "%q", "%3f", "%#z", "%Y %" } do
+	local dateTime = DateTime.fromUnixTimestamp(1693068988)
+	assert(
+		not pcall(dateTime.formatUniversalTime, dateTime, format),
+		`formatUniversalTime should error for the format string '{format}'`
+	)
+	assert(
+		not pcall(dateTime.formatLocalTime, dateTime, format),
+		`formatLocalTime should error for the format string '{format}'`
+	)
+end

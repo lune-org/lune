@@ -1,4 +1,8 @@
-use hyper::{Method, Response as HyperResponse, Uri, body::Incoming, header::LOCATION};
+use hyper::{
+    Method, Response as HyperResponse, Uri,
+    body::Incoming,
+    header::{AUTHORIZATION, COOKIE, LOCATION, PROXY_AUTHORIZATION, WWW_AUTHENTICATE},
+};
 
 use mlua::prelude::*;
 use url::Url;
@@ -60,10 +64,16 @@ fn try_follow_redirect(
         }
 
         if new_uri.host().is_some() {
-            let new_url = new_uri
+            let new_url: Url = new_uri
                 .to_string()
                 .parse()
                 .map_err(|_| "Invalid redirect URL")?;
+            if new_url.origin() != url.origin() {
+                let headers = request.inner.headers_mut();
+                for name in [AUTHORIZATION, COOKIE, PROXY_AUTHORIZATION, WWW_AUTHENTICATE] {
+                    headers.remove(name);
+                }
+            }
             *url = new_url;
         } else {
             url.set_path(new_uri.path());

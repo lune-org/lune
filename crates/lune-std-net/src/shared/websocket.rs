@@ -159,13 +159,18 @@ where
             // NOTE: The close code (including 1006 for abnormal closure)
             // is recorded inside `Websocket::next`, which also returns
             // `None` once the socket is closed for any reason.
-            Ok(match this.next().await? {
-                Some(TungsteniteMessage::Binary(bin)) => LuaValue::String(lua.create_string(bin)?),
-                Some(TungsteniteMessage::Text(txt)) => LuaValue::String(lua.create_string(txt)?),
-                Some(TungsteniteMessage::Close(_)) | None => LuaValue::Nil,
-                // Ignore ping/pong/frame messages, they are handled by tungstenite
-                msg => unreachable!("Unhandled message: {:?}", msg),
-            })
+            loop {
+                break Ok(match this.next().await? {
+                    Some(TungsteniteMessage::Binary(bin)) => {
+                        LuaValue::String(lua.create_string(bin)?)
+                    }
+                    Some(TungsteniteMessage::Text(txt)) => {
+                        LuaValue::String(lua.create_string(txt)?)
+                    }
+                    Some(TungsteniteMessage::Close(_)) | None => LuaValue::Nil,
+                    Some(_) => continue,
+                });
+            }
         });
     }
 }
