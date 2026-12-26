@@ -5,28 +5,13 @@
 use std::{
     env::{current_dir, current_exe},
     ffi::OsStr,
-    path::{Component, MAIN_SEPARATOR, Path, PathBuf},
+    path::{Component, MAIN_SEPARATOR_STR, Path, PathBuf},
     sync::{Arc, LazyLock},
 };
 
 use path_clean::PathClean;
 
-static CWD: LazyLock<Arc<Path>> = LazyLock::new(create_cwd);
 static EXE: LazyLock<Arc<Path>> = LazyLock::new(create_exe);
-
-fn create_cwd() -> Arc<Path> {
-    let mut cwd = current_dir()
-        .expect("failed to find current working directory")
-        .to_str()
-        .expect("current working directory is not valid UTF-8")
-        .to_string();
-    if !cwd.ends_with(MAIN_SEPARATOR) {
-        cwd.push(MAIN_SEPARATOR);
-    }
-    dunce::canonicalize(cwd)
-        .expect("failed to canonicalize current working directory")
-        .into()
-}
 
 fn create_exe() -> Arc<Path> {
     let exe = current_exe()
@@ -49,10 +34,24 @@ fn create_exe() -> Arc<Path> {
 
     - Be valid UTF-8.
     - End with the platform's main path separator.
+
+    # Panics
+
+    Panics if the current directory cannot be read or canonicalized, or if
+    the canonical path is not valid UTF-8.
 */
 #[must_use]
 pub fn get_current_dir() -> Arc<Path> {
-    Arc::clone(&CWD)
+    let cwd = current_dir().expect("failed to find current working directory");
+    let mut cwd =
+        dunce::canonicalize(cwd).expect("failed to canonicalize current working directory");
+    let cwd_str = cwd
+        .to_str()
+        .expect("current working directory is not valid UTF-8");
+    if !cwd_str.ends_with(MAIN_SEPARATOR_STR) {
+        cwd.as_mut_os_string().push(MAIN_SEPARATOR_STR);
+    }
+    cwd.into()
 }
 
 /**
@@ -91,7 +90,7 @@ pub fn clean_path(path: impl AsRef<Path>) -> PathBuf {
 pub fn clean_path_and_make_absolute(path: impl AsRef<Path>) -> PathBuf {
     let path = path.as_ref();
     if path.is_relative() {
-        CWD.join(path).clean()
+        get_current_dir().join(path).clean()
     } else {
         path.clean()
     }
