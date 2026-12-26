@@ -49,6 +49,9 @@ assert(Vector3.new(3, 5, 7) // 2 == Vector3.new(1, 2, 3))
 -- Vector math methods
 assert(Vector3.new(-1, -2, -3):Abs() == Vector3.new(1, 2, 3))
 assert(Vector3.new(-1.7, 2, -3):Sign() == Vector3.new(-1, 1, -1))
+assert(Vector3.new(5, 0, -2):Sign() == Vector3.new(1, 0, -1)) -- sign of zero is zero
+assert(Vector3.new(0, -0, 0):Sign() == Vector3.zero)
+assert(Vector3.new(0 / 0, 1, 0):Sign() == Vector3.new(0, 1, 0)) -- sign of nan is zero
 assert(Vector3.new(-1.9, 2.1, 3.5):Ceil() == Vector3.new(-1, 3, 4))
 assert(Vector3.new(-1.1, 2.99, 3.5):Floor() == Vector3.new(-2, 2, 3))
 
