@@ -239,7 +239,7 @@ fn ensure_not_destroyed(inst: &Instance) -> LuaResult<()> {
     4. Get a current child of the instance
     5. No valid property or instance found, throw error
 */
-fn instance_property_get(
+pub(crate) fn instance_property_get(
     lua: &Lua,
     this: Instance,
     this_ud: &LuaAnyUserData,

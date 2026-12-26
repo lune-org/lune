@@ -2,10 +2,17 @@ use mlua::prelude::*;
 
 use rbx_dom_weak::types::Variant as DomValue;
 
-use crate::instance::{Instance, instance_to_lua};
+use crate::instance::{Instance, base::instance_property_get, instance_to_lua};
 
 use super::instance::class_is_a;
 
+/**
+    Adds a getter for a field that only exists on instances of the given class.
+
+    For instances of any other class, the field falls back to normal
+    property lookup, so that a property with the same name on another class,
+    or a child with the same name, can still be read.
+*/
 pub(crate) fn add_class_restricted_getter<F: LuaUserDataFields<Instance>, R, G>(
     fields: &mut F,
     class_name: &'static str,
@@ -15,13 +22,12 @@ pub(crate) fn add_class_restricted_getter<F: LuaUserDataFields<Instance>, R, G>(
     R: IntoLua,
     G: 'static + Fn(&Lua, &Instance) -> LuaResult<R>,
 {
-    fields.add_field_method_get(field_name, move |lua, this| {
+    fields.add_field_function_get(field_name, move |lua, this_ud| {
+        let this = *this_ud.borrow::<Instance>()?;
         if class_is_a(this.get_class_name(), class_name).unwrap_or(false) {
-            field_getter(lua, this)
+            field_getter(lua, &this)?.into_lua(lua)
         } else {
-            Err(LuaError::RuntimeError(format!(
-                "{field_name} is not a valid member of {class_name}",
-            )))
+            instance_property_get(lua, this, &this_ud, field_name.to_string())
         }
     });
 }

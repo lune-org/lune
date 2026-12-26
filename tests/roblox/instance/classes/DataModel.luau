@@ -29,3 +29,15 @@ end))
 assert(not pcall(function()
 	game:GetService("workspac")
 end))
+
+-- Non-DataModel instances should not get a Workspace, but should still find a child named Workspace
+
+local folder: any = Instance.new("Folder")
+assert(not pcall(function()
+	return folder.Workspace
+end))
+
+local child = Instance.new("Model")
+child.Name = "Workspace"
+child.Parent = folder
+assert(folder.Workspace == child)

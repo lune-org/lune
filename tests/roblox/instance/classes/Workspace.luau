@@ -17,3 +17,14 @@ local camera = (workspace :: any).CurrentCamera
 assert(camera ~= nil)
 assert(camera:IsA("Camera"))
 assert(camera == workspace:FindFirstChildOfClass("Camera"))
+
+-- Children named like these properties should still be found on non-Workspace instances
+
+local folder: any = Instance.new("Folder")
+local child = Instance.new("Model")
+child.Name = "Terrain"
+child.Parent = folder
+assert(folder.Terrain == child)
+assert(not pcall(function()
+	return folder.CurrentCamera
+end))
