@@ -15,14 +15,11 @@ const SEC_WEBSOCKET_ACCEPT: HeaderName = HeaderName::from_static("sec-websocket-
 pub fn is_upgrade_request(request: &HyperRequest<Incoming>) -> bool {
     fn check_header_contains(headers: &HeaderMap, header_name: HeaderName, value: &str) -> bool {
         headers.get(header_name).is_some_and(|header| {
-            header.to_str().map_or_else(
-                |_| false,
-                |header_str| {
-                    header_str
-                        .split(',')
-                        .any(|part| part.trim().eq_ignore_ascii_case(value))
-                },
-            )
+            header.to_str().is_ok_and(|header_str| {
+                header_str
+                    .split(',')
+                    .any(|part| part.trim().eq_ignore_ascii_case(value))
+            })
         })
     }
 
