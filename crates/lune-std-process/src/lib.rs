@@ -2,7 +2,6 @@
 
 use std::{
     env::consts::{ARCH, OS},
-    path::MAIN_SEPARATOR,
     process::Stdio,
 };
 
@@ -40,14 +39,6 @@ pub fn typedefs() -> String {
 */
 #[allow(clippy::missing_panics_doc)]
 pub fn module(lua: Lua) -> LuaResult<LuaTable> {
-    let mut cwd_str = get_current_dir()
-        .to_str()
-        .expect("cwd should be valid UTF-8")
-        .to_string();
-    if !cwd_str.ends_with(MAIN_SEPARATOR) {
-        cwd_str.push(MAIN_SEPARATOR);
-    }
-
     // Create constants for OS & processor architecture
     let os = lua.create_string(OS.to_lowercase())?;
     let arch = lua.create_string(ARCH.to_lowercase())?;
@@ -80,7 +71,7 @@ pub fn module(lua: Lua) -> LuaResult<LuaTable> {
         .with_value("arch", arch)?
         .with_value("endianness", endianness)?
         .with_value("args", process_args)?
-        .with_value("cwd", cwd_str)?
+        .with_value("cwd", get_current_dir().as_ref())?
         .with_value("env", process_env)?
         .with_value("exit", process_exit)?
         .with_async_function("exec", process_exec)?
