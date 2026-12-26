@@ -108,7 +108,12 @@ impl LuaUserData for Vector2 {
         methods.add_method("Abs", |_, this, ()| Ok(Vector2(this.0.abs())));
         methods.add_method("Ceil", |_, this, ()| Ok(Vector2(this.0.ceil())));
         methods.add_method("Floor", |_, this, ()| Ok(Vector2(this.0.floor())));
-        methods.add_method("Sign", |_, this, ()| Ok(Vector2(this.0.signum())));
+        methods.add_method("Sign", |_, this, ()| {
+            // Roblox gives zero for components that are zero or NaN, unlike Rust's signum.
+            let pos = Vec2::select(this.0.cmpgt(Vec2::ZERO), Vec2::ONE, Vec2::ZERO);
+            let neg = Vec2::select(this.0.cmplt(Vec2::ZERO), Vec2::ONE, Vec2::ZERO);
+            Ok(Vector2(pos - neg))
+        });
         // Metamethods
         methods.add_meta_method(LuaMetaMethod::Eq, userdata_impl_eq);
         methods.add_meta_method(LuaMetaMethod::ToString, userdata_impl_to_string);
