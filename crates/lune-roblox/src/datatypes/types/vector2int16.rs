@@ -52,7 +52,7 @@ impl LuaUserData for Vector2int16 {
         methods.add_meta_method(LuaMetaMethod::Add, userdata_impl_add);
         methods.add_meta_method(LuaMetaMethod::Sub, userdata_impl_sub);
         methods.add_meta_function(LuaMetaMethod::Mul, userdata_impl_mul_i32::<Self>);
-        methods.add_meta_method(LuaMetaMethod::Div, userdata_impl_div_i32);
+        methods.add_meta_function(LuaMetaMethod::Div, userdata_impl_scalar_div_i32::<Self>);
     }
 }
 
@@ -132,6 +132,12 @@ impl CheckedDiv<i32> for Vector2int16 {
     type Output = Vector2int16;
     fn checked_div(self, rhs: i32) -> Option<Self::Output> {
         if rhs == 0 { None } else { Some(self / rhs) }
+    }
+}
+
+impl FromScalar for Vector2int16 {
+    fn from_scalar(scalar: f64) -> Self {
+        Self::wrapped(IVec2::splat(scalar as i32))
     }
 }
 
