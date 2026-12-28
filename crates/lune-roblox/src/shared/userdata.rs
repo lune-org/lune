@@ -257,3 +257,57 @@ where
         )),
     })
 }
+
+pub trait FromScalar {
+    /// Creates a datatype with all of its components set to the given scalar.
+    #[must_use]
+    fn from_scalar(scalar: f64) -> Self;
+}
+
+// NOTE: Division is not commutative, so unlike multiplication we can not swap a
+// scalar-on-the-left (`2 / vector`) with the vector. The scalar is applied to
+// each component, which is the same as dividing a vector of that scalar.
+fn lhs_or_from_scalar<D>(lhs: &LuaValue, rhs: &LuaValue) -> LuaResult<D>
+where
+    D: LuaUserData + FromScalar + Copy + 'static,
+{
+    if let Some(datatype) = borrow_datatype::<D>(lhs) {
+        return Ok(datatype);
+    }
+    match lhs {
+        LuaValue::Number(n) => Ok(D::from_scalar(*n)),
+        LuaValue::Integer(i) => Ok(D::from_scalar(*i as f64)),
+        _ => Err(mul_div_error::<D>(lhs, rhs)),
+    }
+}
+
+pub fn userdata_impl_scalar_div_f32<D>(lua: &Lua, (lhs, rhs): (LuaValue, LuaValue)) -> LuaResult<D>
+where
+    D: LuaUserData
+        + FromScalar
+        + ops::Div<D, Output = D>
+        + ops::Div<f32, Output = D>
+        + Copy
+        + 'static,
+{
+    userdata_impl_div_f32(lua, &lhs_or_from_scalar::<D>(&lhs, &rhs)?, rhs)
+}
+
+pub fn userdata_impl_scalar_idiv_f32<D>(lua: &Lua, (lhs, rhs): (LuaValue, LuaValue)) -> LuaResult<D>
+where
+    D: LuaUserData + FromScalar + IDiv<D, Output = D> + IDiv<f32, Output = D> + Copy + 'static,
+{
+    userdata_impl_idiv_f32(lua, &lhs_or_from_scalar::<D>(&lhs, &rhs)?, rhs)
+}
+
+pub fn userdata_impl_scalar_div_i32<D>(lua: &Lua, (lhs, rhs): (LuaValue, LuaValue)) -> LuaResult<D>
+where
+    D: LuaUserData
+        + FromScalar
+        + CheckedDiv<D, Output = D>
+        + CheckedDiv<i32, Output = D>
+        + Copy
+        + 'static,
+{
+    userdata_impl_div_i32(lua, &lhs_or_from_scalar::<D>(&lhs, &rhs)?, rhs)
+}
