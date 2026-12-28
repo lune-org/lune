@@ -36,6 +36,11 @@ assert(Vector2int16.new(2, 4) / Vector2int16.new(1, 2) == Vector2int16.new(2, 2)
 assert(Vector2int16.new(2, 4) * 2 == Vector2int16.new(4, 8))
 assert(2 * Vector2int16.new(2, 4) == Vector2int16.new(4, 8)) -- scalar on the left
 assert(Vector2int16.new(2, 4) / 2 == Vector2int16.new(1, 2))
+assert(8 / Vector2int16.new(1, 2) == Vector2int16.new(8, 4)) -- scalar on the left
+assert(7.9 / Vector2int16.new(2, 4) == Vector2int16.new(3, 1))
+assert(not pcall(function()
+	return 8 / Vector2int16.new(0, 2)
+end))
 
 -- Ops wrap around the 16-bit range, as in Roblox
 

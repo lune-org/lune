@@ -43,6 +43,13 @@ assert(Vector2.new(2, 4) / 2 == Vector2.new(1, 2))
 assert(Vector2.new(7, 15) // Vector2.new(3, 7) == Vector2.new(2, 2))
 assert(Vector2.new(3, 7) // 2 == Vector2.new(1, 3))
 
+-- scalar on the left
+assert(2 / Vector2.new(1, 4) == Vector2.new(2, 0.5))
+assert(5 // Vector2.new(1, 2) == Vector2.new(5, 2))
+assert(not pcall(function()
+	return true / Vector2.new(1, 2)
+end))
+
 -- Vector math methods
 assert(Vector2.new(-1, -2):Abs() == Vector2.new(1, 2))
 assert(Vector2.new(-1.7, 2):Sign() == Vector2.new(-1, 1))

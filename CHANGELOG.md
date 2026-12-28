@@ -8,6 +8,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Fixed
+
+- Fixed dividing a number by a `Vector2`, `Vector3`, `Vector2int16` or `Vector3int16` in `@lune/roblox`, such as `2 / Vector3.one`, throwing an error
+
 ## `0.11.2` - November 30th, 2026
 
 ### Added

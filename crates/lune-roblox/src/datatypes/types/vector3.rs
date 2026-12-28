@@ -166,8 +166,8 @@ impl LuaUserData for Vector3 {
         methods.add_meta_method(LuaMetaMethod::Add, userdata_impl_add);
         methods.add_meta_method(LuaMetaMethod::Sub, userdata_impl_sub);
         methods.add_meta_function(LuaMetaMethod::Mul, userdata_impl_mul_f32::<Self>);
-        methods.add_meta_method(LuaMetaMethod::Div, userdata_impl_div_f32);
-        methods.add_meta_method(LuaMetaMethod::IDiv, userdata_impl_idiv_f32);
+        methods.add_meta_function(LuaMetaMethod::Div, userdata_impl_scalar_div_f32::<Self>);
+        methods.add_meta_function(LuaMetaMethod::IDiv, userdata_impl_scalar_idiv_f32::<Self>);
     }
 }
 
@@ -237,6 +237,12 @@ impl IDiv<f32> for Vector3 {
     type Output = Vector3;
     fn idiv(self, rhs: f32) -> Self::Output {
         Self((self.0 / rhs).floor())
+    }
+}
+
+impl FromScalar for Vector3 {
+    fn from_scalar(scalar: f64) -> Self {
+        Self(Vec3::splat(scalar as f32))
     }
 }
 
